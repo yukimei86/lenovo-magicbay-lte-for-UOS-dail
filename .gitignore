@@ -1,0 +1,12 @@
+# Python 字节码
+__pycache__/
+*.py[cod]
+
+# deb 构建中间目录（产物 .deb 本身会提交）
+build/
+
+# 本地免安装启动器（指向本机工作区路径，不适合入库）
+联想LTE拨号器.desktop
+
+# WorkBuddy 项目记忆/工作日志，含本机环境细节，不入库
+.workbuddy/
