@@ -4,7 +4,7 @@
 set -e
 
 PKG="lte-dialer"
-VER="1.0.0"
+VER="1.1.0"
 ARCH="all"
 SRC="$(cd "$(dirname "$0")" && pwd)"
 BUILD="$SRC/build"
@@ -92,7 +92,8 @@ Description: 联想 Magic Bay LTE 物联网卡拨号工具
  支持查看模组注册状态、运营商与信号强度，选择或自定义 APN 接入点，
  并一键完成拨号、断开与恢复原状。
  .
- 适用于 UOS / deepin 等控制面板未提供移动宽带入口的桌面环境。
+ 纯 Python 实现，架构无关（all），可在 UOS / 银河麒麟 V10 SP1 / deepin 等
+ Debian 系国产桌面环境通用，适用于控制面板未提供移动宽带入口的场景。
 CONTROL
 chmod 644 "$ROOT/DEBIAN/control"
 
@@ -105,6 +106,22 @@ if [ "$1" = "configure" ]; then
     fi
     if command -v gtk-update-icon-cache >/dev/null 2>&1; then
         gtk-update-icon-cache -q -t -f /usr/share/icons/hicolor >/dev/null 2>&1 || true
+    fi
+
+    MISSING=""
+    python3 -c "import tkinter" >/dev/null 2>&1 || MISSING="$MISSING python3-tk"
+    command -v nmcli  >/dev/null 2>&1 || MISSING="$MISSING network-manager"
+    command -v mmcli  >/dev/null 2>&1 || MISSING="$MISSING modemmanager"
+    command -v pkexec >/dev/null 2>&1 || MISSING="$MISSING policykit-1"
+    if [ -n "$MISSING" ]; then
+        echo ""
+        echo "----------------------------------------------------------------"
+        echo " lte-dialer 依赖检查：以下组件当前不可用"
+        echo "  $MISSING"
+        echo " 程序已经装上，但拨号需要它们，请执行："
+        echo "  sudo apt install -y $MISSING"
+        echo "----------------------------------------------------------------"
+        echo ""
     fi
 fi
 exit 0

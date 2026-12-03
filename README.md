@@ -1,7 +1,7 @@
-# 联想 Magic Bay LTE 拨号器（UOS / deepin）
+# 联想 Magic Bay LTE 拨号器（UOS / 银河麒麟 / deepin）
 
 为联想 Magic Bay LTE（高通 MDM9207 / MBIM）等 USB LTE 模组提供的图形化拨号工具，
-用于解决 **UOS / deepin 桌面没有「移动宽带」配置入口、插上卡件一直闪灯却用不了** 的问题。
+用于解决 **UOS / 银河麒麟 / deepin 桌面没有「移动宽带」配置入口、插上卡件一直闪灯却用不了** 的问题。
 
 ![界面截图](docs/screenshot.png)
 
@@ -35,8 +35,16 @@ Linux 下这件事没人做，而 UOS 的 DDE 控制中心（5.7）并没有移�
 
 ## 安装
 
+**推荐用 apt 安装**（会自动补齐缺失的依赖）：
+
 ```bash
-sudo dpkg -i lte-dialer_1.0.0_all.deb
+sudo apt install ./lte-dialer_1.1.0_all.deb
+```
+
+只用 dpkg 也可以，但需要自己先装好依赖：
+
+```bash
+sudo dpkg -i lte-dialer_1.1.0_all.deb
 ```
 
 安装后从启动器搜索「LTE」或「拨号」，或直接执行：
@@ -45,8 +53,19 @@ sudo dpkg -i lte-dialer_1.0.0_all.deb
 lte-dialer
 ```
 
-依赖：`python3 (>=3.6)`、`python3-tk`、`modemmanager`、`network-manager`、`policykit-1`
-（UOS / deepin 桌面版均已预装）。
+### 依赖与平台兼容性
+
+包是 `Architecture: all`（纯 Python，无编译产物），**arm64 / amd64 / loongarch64 通用**，
+可在 UOS、银河麒麟 V10 SP1、deepin 等 Debian 系国产桌面环境安装。
+
+依赖：`python3 (>=3.6)`、`python3-tk`、`modemmanager`、`network-manager`、`policykit-1`。
+
+需要注意：**银河麒麟 V10 SP1 桌面版默认不预装 `python3-tk`**，UOS 一般已预装。
+如果漏装，安装脚本会在结尾打印缺失项和对应的 `apt install` 命令；也可以手动补：
+
+```bash
+sudo apt install -y python3-tk
+```
 
 ## 从源码重新打包
 
@@ -54,7 +73,7 @@ lte-dialer
 bash build-deb.sh
 ```
 
-产物为 `lte-dialer_1.0.0_all.deb`。
+产物为 `lte-dialer_1.1.0_all.deb`。
 
 ## 使用提示
 
@@ -79,6 +98,10 @@ nmcli connection delete 物联网卡-LTE
 
 开发与验证环境：UOS（统信）桌面，`/usr/bin/python3` 3.7.3 + Tk 8.6.9，arm64。
 界面尺寸按内容自适应，兼容 Tk 8.6 / 9.0 不同的字体度量。
+
+银河麒麟 V10 SP1 与本项目使用的包名、依赖项一致（同属 Debian 系），
+包为 `all` 架构因此不挑 CPU。但**作者手边没有麒麟环境，未在麒麟上实机验证**；
+如果在麒麟上遇到问题，欢迎反馈。
 
 ## License
 
