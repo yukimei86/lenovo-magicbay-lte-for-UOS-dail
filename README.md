@@ -29,28 +29,35 @@ Linux 下这件事没人做，而 UOS 的 DDE 控制中心（5.7）并没有移�
 - 实时状态：模组状态、网络注册、运营商、接入技术、信号强度、数据 IP、系统连接状态
 - 接入点（APN）选择：内置 12 个常见运营商 / 物联网卡 APN，也可直接输入自定义值
 - 一键**拨号**、**断开**、**重置配置**（删除本工具创建的连接，恢复到插卡前状态）
+- **图形 / 终端双界面**：有 python3-tk 用图形界面，没有则自动降级为终端界面，功能一致
 - 可选填写用户名 / 密码，支持 IPv4 / IPv4+IPv6 / IPv6
 - 权限不足时自动通过 `pkexec` 提权，弹出系统认证框
-- 零第三方依赖，只用 Python 标准库 `tkinter`
+- 只用 Python 标准库，不引入任何第三方 Python 包
 
 ## 安装
 
-**推荐用 apt 安装**（会自动补齐缺失的依赖）：
+### 有网络
 
 ```bash
-sudo apt install ./lte-dialer_1.1.0_all.deb
+sudo apt install ./lte-dialer_1.2.0_all.deb
 ```
 
-只用 dpkg 也可以，但需要自己先装好依赖：
+### 完全离线（例如隔离环境的麒麟机器）
 
 ```bash
-sudo dpkg -i lte-dialer_1.1.0_all.deb
+sudo dpkg -i lte-dialer_1.2.0_all.deb
 ```
+
+**本包不把 `python3-tk` 列为硬依赖**，所以在没有网络的机器上也能一次装上：
+
+- 系统装了 python3-tk → 启动**图形界面**
+- 没装 → 自动切换为**终端界面**，拨号功能完全一致
 
 安装后从启动器搜索「LTE」或「拨号」，或直接执行：
 
 ```bash
-lte-dialer
+lte-dialer            # 自动选择界面
+lte-dialer --cli      # 强制终端界面
 ```
 
 ### 依赖与平台兼容性
@@ -58,10 +65,11 @@ lte-dialer
 包是 `Architecture: all`（纯 Python，无编译产物），**arm64 / amd64 / loongarch64 通用**，
 可在 UOS、银河麒麟 V10 SP1、deepin 等 Debian 系国产桌面环境安装。
 
-依赖：`python3 (>=3.6)`、`python3-tk`、`modemmanager`、`network-manager`、`policykit-1`。
+硬依赖（缺了无法拨号）：`python3 (>=3.6)`、`modemmanager`、`network-manager`、`policykit-1`
+——麒麟与 UOS 桌面版通常均已预装。
 
-需要注意：**银河麒麟 V10 SP1 桌面版默认不预装 `python3-tk`**，UOS 一般已预装。
-如果漏装，安装脚本会在结尾打印缺失项和对应的 `apt install` 命令；也可以手动补：
+可选依赖：`python3-tk`（仅图形界面需要；**银河麒麟 V10 SP1 桌面版默认不预装**）。
+离线机器上装不了也没关系，用终端界面即可；日后有网了再补：
 
 ```bash
 sudo apt install -y python3-tk
@@ -73,7 +81,7 @@ sudo apt install -y python3-tk
 bash build-deb.sh
 ```
 
-产物为 `lte-dialer_1.1.0_all.deb`。
+产物为 `lte-dialer_1.2.0_all.deb`。
 
 ## 使用提示
 

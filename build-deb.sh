@@ -4,7 +4,7 @@
 set -e
 
 PKG="lte-dialer"
-VER="1.1.0"
+VER="1.2.0"
 ARCH="all"
 SRC="$(cd "$(dirname "$0")" && pwd)"
 BUILD="$SRC/build"
@@ -22,11 +22,44 @@ mkdir -p "$ROOT/usr/share/doc/$PKG"
 
 echo "==> 安装文件"
 install -m 644 "$SRC/magicbay_lte.py" "$ROOT/usr/share/$PKG/dialer.py"
+install -m 644 "$SRC/dialer_cli.py"  "$ROOT/usr/share/$PKG/dialer_cli.py"
 
 cat > "$ROOT/usr/bin/$PKG" <<'LAUNCH'
 #!/bin/sh
 # lte-dialer 启动入口
-exec /usr/bin/python3 /usr/share/lte-dialer/dialer.py "$@"
+#   有 tkinter  -> 图形界面
+#   没有 tkinter -> 自动改用终端界面（并在图形会话下自动开一个终端窗口）
+#   显式 --cli  -> 强制终端界面
+PY=/usr/bin/python3
+CLI=/usr/share/lte-dialer/dialer_cli.py
+GUI=/usr/share/lte-dialer/dialer.py
+
+for a in "$@"; do
+    [ "$a" = "--cli" ] && exec "$PY" "$CLI"
+done
+
+if "$PY" -c "import tkinter" >/dev/null 2>&1; then
+    exec "$PY" "$GUI" "$@"
+fi
+
+if [ -t 0 ]; then
+    exec "$PY" "$CLI"
+fi
+
+for term in x-terminal-emulator ukui-terminal deepin-terminal mate-terminal \
+            konsole gnome-terminal xfce4-terminal xterm; do
+    if command -v "$term" >/dev/null 2>&1; then
+        case "$term" in
+            gnome-terminal) exec "$term" -- "$PY" "$CLI" ;;
+            *)              exec "$term" -e "$PY" "$CLI" ;;
+        esac
+    fi
+done
+
+echo "缺少 python3-tk（图形库），且未找到可用的终端程序。" >&2
+echo "请安装图形库后重试： sudo apt install -y python3-tk" >&2
+echo "或直接在终端运行： $PY $CLI" >&2
+exit 1
 LAUNCH
 chmod 755 "$ROOT/usr/bin/$PKG"
 
@@ -85,12 +118,15 @@ Priority: optional
 Architecture: $ARCH
 Maintainer: mistwalker <yukimei86@users.noreply.github.com>
 Installed-Size: $SIZE
-Depends: python3 (>= 3.6), python3-tk, modemmanager, network-manager, policykit-1
-Recommends: usb-modeswitch
+Depends: python3 (>= 3.6), modemmanager, network-manager, policykit-1
+Recommends: python3-tk, usb-modeswitch
 Description: 联想 Magic Bay LTE 物联网卡拨号工具
- 为联想 Magic Bay LTE（高通 MDM9207 / MBIM）等 USB LTE 模组提供图形化拨号界面。
+ 为联想 Magic Bay LTE（高通 MDM9207 / MBIM）等 USB LTE 模组提供拨号界面。
  支持查看模组注册状态、运营商与信号强度，选择或自定义 APN 接入点，
  并一键完成拨号、断开与恢复原状。
+ .
+ 同时提供图形界面与终端界面：装有 python3-tk 时使用图形界面，未安装时
+ 自动降级为终端交互界面，因此可在完全离线的环境下安装并使用。
  .
  纯 Python 实现，架构无关（all），可在 UOS / 银河麒麟 V10 SP1 / deepin 等
  Debian 系国产桌面环境通用，适用于控制面板未提供移动宽带入口的场景。
@@ -108,18 +144,30 @@ if [ "$1" = "configure" ]; then
         gtk-update-icon-cache -q -t -f /usr/share/icons/hicolor >/dev/null 2>&1 || true
     fi
 
+    # 拨号必需的组件：缺失则功能不可用
     MISSING=""
-    python3 -c "import tkinter" >/dev/null 2>&1 || MISSING="$MISSING python3-tk"
     command -v nmcli  >/dev/null 2>&1 || MISSING="$MISSING network-manager"
     command -v mmcli  >/dev/null 2>&1 || MISSING="$MISSING modemmanager"
     command -v pkexec >/dev/null 2>&1 || MISSING="$MISSING policykit-1"
-    if [ -n "$MISSING" ]; then
+
+    # python3-tk 仅影响图形界面，缺失时自动用终端界面
+    NOGUI=""
+    python3 -c "import tkinter" >/dev/null 2>&1 || NOGUI="yes"
+
+    if [ -n "$MISSING" ] || [ -n "$NOGUI" ]; then
         echo ""
         echo "----------------------------------------------------------------"
-        echo " lte-dialer 依赖检查：以下组件当前不可用"
-        echo "  $MISSING"
-        echo " 程序已经装上，但拨号需要它们，请执行："
-        echo "  sudo apt install -y $MISSING"
+        if [ -n "$MISSING" ]; then
+            echo " 拨号所必需的组件缺失：$MISSING"
+            echo " 安装命令： sudo apt install -y $MISSING"
+            echo ""
+        fi
+        if [ -n "$NOGUI" ]; then
+            echo " 未检测到 python3-tk，程序将以「终端界面」运行："
+            echo "   lte-dialer --cli"
+            echo " 如需图形界面： sudo apt install -y python3-tk"
+            echo ""
+        fi
         echo "----------------------------------------------------------------"
         echo ""
     fi
